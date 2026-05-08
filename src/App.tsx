@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Layout, Input, theme, ConfigProvider, message } from 'antd';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Layout, Input, theme, ConfigProvider, message, Button, Dropdown, Spin } from 'antd';
+import { ExportOutlined } from '@ant-design/icons';
 import ReactMarkdown from 'react-markdown';
 import './App.css';
 
@@ -9,9 +10,34 @@ const { TextArea } = Input;
 const App: React.FC = () => {
   const [markdown, setMarkdown] = useState<string>('');
   const [filePath, setFilePath] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<boolean>(false);
   const {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
+
+  const handleExport = useCallback(async (format: ExportFormat): Promise<void> => {
+    setExporting(true);
+    try {
+      let result: ExportResult;
+      if (format === 'pdf') {
+        result = await window.ipcRenderer.invoke('export-pdf', {});
+      } else {
+        result = await window.ipcRenderer.invoke('export-txt', { content: markdown });
+      }
+
+      if (result.success) {
+        message.success(`Exported to ${result.filePath}`);
+      } else if (result.canceled) {
+        // user canceled
+      } else {
+        message.error(`Export failed: ${result.error || 'Unknown error'}`);
+      }
+    } catch (error: any) {
+      message.error(`Export error: ${error.message || String(error)}`);
+    } finally {
+      setExporting(false);
+    }
+  }, [markdown]);
 
   useEffect(() => {
     // Listen for file opened event
@@ -46,12 +72,17 @@ const App: React.FC = () => {
       }
     });
 
+    const removeExportTriggerListener = window.ipcRenderer.on('trigger-export', (_event, format: ExportFormat) => {
+      handleExport(format);
+    });
+
     return () => {
       removeFileOpenedListener();
       removeFileNewListener();
       removeSaveTriggerListener();
+      removeExportTriggerListener();
     };
-  }, [markdown]); // Dependency on markdown to ensure latest content is saved
+  }, [markdown, handleExport]);
 
   // Update window title when filePath changes
   useEffect(() => {
@@ -67,22 +98,56 @@ const App: React.FC = () => {
         },
       }}
     >
-      <Layout style={{ height: '100vh' }}>
+      <Layout style={{ height: '100vh', position: 'relative' }}>
+        {exporting && (
+          <div style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 1000,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(255,255,255,0.7)',
+            gap: 12,
+          }}>
+            <Spin size="large" />
+            <span style={{ color: '#1677ff', fontSize: 14 }}>Exporting...</span>
+          </div>
+        )}
         <Content style={{ padding: '10px' }}>
           <Layout style={{ height: '100%', background: colorBgContainer, borderRadius: borderRadiusLG, overflow: 'hidden' }}>
-            <Sider width="50%" style={{ background: colorBgContainer, borderRight: '1px solid #f0f0f0' }}>
+            <Sider width="50%" style={{ background: colorBgContainer, borderRight: '1px solid #f0f0f0', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ padding: '6px 10px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'flex-end' }}>
+                <Dropdown
+                  menu={{
+                    items: [
+                      { key: 'pdf', label: 'Export as PDF' },
+                      { key: 'txt', label: 'Export as Text' },
+                    ],
+                    onClick: ({ key }) => handleExport(key as ExportFormat),
+                  }}
+                  trigger={['click']}
+                >
+                  <Button icon={<ExportOutlined />} size="small" disabled={exporting}>
+                    Export
+                  </Button>
+                </Dropdown>
+              </div>
               <TextArea
                 value={markdown}
                 onChange={(e) => setMarkdown(e.target.value)}
                 style={{
-                  height: '100%',
+                  flex: 1,
+                  minHeight: 'calc(100vh - 80px)',
                   resize: 'none',
                   border: 'none',
                   borderRadius: 0,
-                  padding: '10px',
+                  padding: '16px',
                   fontSize: '16px',
                   fontFamily: 'monospace',
-                  backgroundColor: '#f9f9f9'
+                  backgroundColor: '#f9f9f9',
+                  lineHeight: '1.8',
                 }}
                 placeholder="Start typing..."
               />
