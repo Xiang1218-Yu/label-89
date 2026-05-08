@@ -29,17 +29,22 @@ Markdown Editor 是一个基于现代 Web 技术构建的本地离线 Markdown �
 ## 🚀 开发指南 (Development)
 
 ### 前置要求
+
 - Node.js (推荐 v18 或更高版本)
 - npm (Node.js 自带)
 
 ### 1. 安装依赖
+
 在项目根目录下运行：
+
 ```bash
 npm install
 ```
 
 ### 2. 启动开发模式
+
 这将同时启动 Vite 开发服务器和 Electron 应用窗口，支持热重载（HMR）。
+
 ```bash
 npm run dev
 ```
@@ -49,27 +54,37 @@ npm run dev
 本项目支持生成 Windows、macOS 和 Linux 的独立安装包。构建产物将输出到 `release/1.0.0/` 目录下。
 
 ### 构建 Windows 安装包
+
 生成 `.exe` 安装程序（建议在 Windows 环境下运行）：
+
 ```bash
 npm run build:win
 ```
+
 > **产物**: `release/1.0.0/Markdown Editor-Windows-1.0.0-Setup.exe`
 
 ### 构建 macOS 安装包
+
 生成 `.dmg` 安装映像（建议在 macOS 环境下运行）：
+
 ```bash
 npm run build:mac
 ```
+
 > **产物**: `release/1.0.0/Markdown Editor-Mac-1.0.0-Installer.dmg`
 
 ### 构建 Linux 安装包
+
 生成 `.AppImage` 文件（建议在 Linux 环境下运行）：
+
 ```bash
 npm run build:linux
 ```
+
 > **产物**: `release/1.0.0/Markdown Editor-Linux-1.0.0.AppImage`
 
 ### 注意事项
+
 - **跨平台构建**：虽然 `electron-builder` 支持一定的跨平台构建，但最稳定可靠的方式是在对应的操作系统上进行构建。
 - **构建流程**：所有 `build:*` 命令会自动先执行 `npm run build` (TypeScript 编译 + Vite 构建)，然后再执行 electron 打包。
 

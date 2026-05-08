@@ -1,5 +1,18 @@
 import { ipcRenderer, contextBridge } from 'electron'
 
+interface ExportResult {
+  success: boolean
+  canceled?: boolean
+  filePath?: string
+  error?: string
+}
+
+interface ExportParams {
+  content: string
+  htmlContent: string
+  exportType: 'pdf' | 'text'
+}
+
 // --------- Expose some API to the Renderer process ---------
 contextBridge.exposeInMainWorld('ipcRenderer', {
   on(channel: string, listener: (event: Electron.IpcRendererEvent, ...args: any[]) => void) {
@@ -23,6 +36,7 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
     return ipcRenderer.invoke(channel, ...omit)
   },
 
-  // You can expose other APTs you need here.
-  // ...
+  exportFile(params: ExportParams): Promise<ExportResult> {
+    return ipcRenderer.invoke('export-file', params)
+  }
 })
